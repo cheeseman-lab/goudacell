@@ -9,7 +9,6 @@ def test_flat_config_unchanged():
     out = p.to_phenotype_config()
     assert out == p.to_dict()
     assert "threshold_k" not in out and "second_obj_mode" not in out
-    assert p.needs_1_5_2() == []
 
 
 def test_named_count_and_mad():
@@ -26,7 +25,6 @@ def test_named_count_and_mad():
     assert out["second_obj_detection"] is True and "second_obj_detection" not in spec
     assert spec["threshold_k"] == 5 and spec["second_obj_mode"] == "count"
     assert spec["foci_radius"] == 3 and spec["foci_threshold"] == 10
-    assert len(p.needs_1_5_2()) == 3
 
 
 @pytest.mark.parametrize("name", ["Granule", "cell_body", "nucleus", "second_obj_x", "a__b", "1x"])
@@ -51,16 +49,49 @@ def test_yaml_roundtrip(tmp_path):
     assert back.second_obj_name == "granule" and back.threshold_method == "cell_median_mad"
 
 
-def test_run_gated_until_resync():
-    from goudacell.segment import _needs_newer_brieflow, segment_second_objects
+def _spots_image():
+    from skimage.draw import disk
 
+    rng = np.random.default_rng(0)
+    img = rng.normal(100, 5, (3, 200, 200)).astype(np.uint16)
+    cells, nuclei = np.zeros((200, 200), np.int32), np.zeros((200, 200), np.int32)
+    for i, (r, c) in enumerate([(50, 50), (50, 150), (150, 100)], 1):
+        cells[disk((r, c), 40, shape=cells.shape)] = i
+        nuclei[disk((r, c), 15, shape=cells.shape)] = i
+        for dr, dc in [(-20, 0), (20, 5), (0, 22)]:
+            img[2][disk((r + dr, c + dc), 3, shape=cells.shape)] += 400
+    return img, nuclei, cells
+
+
+def test_count_mode_as_brieflow():
+    from goudacell.config import FeatureExtractionParams
+    from goudacell.features import extract_second_obj_features, second_obj_channel_names
+    from goudacell.segment import segment_second_objects
+
+    img, nuclei, cells = _spots_image()
     p = SecondaryObjectParams(
-        second_obj_detection=True, second_obj_channel_index=0, threshold_method="cell_median_mad"
+        second_obj_detection=True, second_obj_channel_index=2, second_obj_mode="count"
     )
-    if not _needs_newer_brieflow(p):
-        pytest.skip("vendored brieflow already supports cell_median_mad")
-    img = np.zeros((1, 32, 32), np.uint16)
-    cells = np.ones((32, 32), np.int32)
-    with pytest.raises(NotImplementedError, match="1.5.2"):
-        segment_second_objects(img, cells, cells, p, gpu=False)
-    assert _needs_newer_brieflow(SecondaryObjectParams()) == []
+    fe = FeatureExtractionParams(enabled=True, channel_names=["DAPI", "COXIV", "FOCI"])
+    names = second_obj_channel_names(fe, img)
+    masks, table, _ = segment_second_objects(img, nuclei, cells, p, False, channel_names=names)
+    summary = table["cell_summary"]
+    assert list(summary["second_obj_count"]) == [3, 3, 3]
+    assert "second_obj_FOCI_mean" in summary and "second_obj_ch2_mean" not in summary
+    per_spot = extract_second_obj_features(fe, img, masks, table, mode="count")
+    assert per_spot is table["second_obj_cell_mapping"] and len(per_spot) == 9
+    assert second_obj_channel_names(None, img) == ["ch0", "ch1", "ch2"]
+
+
+def test_cell_median_mad_runs():
+    from goudacell.segment import segment_second_objects
+
+    img, nuclei, cells = _spots_image()
+    p = SecondaryObjectParams(
+        second_obj_detection=True,
+        second_obj_channel_index=2,
+        threshold_method="cell_median_mad",
+        second_obj_min_size=5,
+    )
+    masks, table, _ = segment_second_objects(img, nuclei, cells, p, False)
+    assert masks.max() == 9 and table["cell_summary"]["has_second_obj"].all()

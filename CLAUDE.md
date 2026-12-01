@@ -71,7 +71,7 @@ goudacell runs brieflow's phenotype code unchanged. `src/goudacell/brieflow/` ho
 `workflow/lib` modules (and brieflow's MIT `LICENSE`) copied verbatim by
 `scripts/sync_brieflow.py`, whose only change is
 rewriting `lib.` imports to `goudacell.brieflow.`; the pinned commit is `BRIEFLOW_COMMIT` in
-`src/goudacell/brieflow/__init__.py` (**brieflow `v1.5.1` @ `61457ae`**). Never edit the vendored
+`src/goudacell/brieflow/__init__.py` (**brieflow `v1.5.2` @ `d64f9ec`**). Never edit the vendored
 files: fix brieflow upstream, then re-sync. goudacell's own code is thin adapters that map its
 config onto the calls brieflow-analysis's phenotype notebook
 (`analysis/2_phenotype.py`) makes, with that notebook's defaults in the UI.

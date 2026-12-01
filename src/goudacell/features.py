@@ -234,10 +234,10 @@ def _keep_compartments(df: pd.DataFrame, compartments: Optional[List[str]]) -> p
     return df[[c for c in df.columns if not c.startswith(dropped)]] if dropped else df
 
 
-def _second_obj_channel_names(fe, image):
+def second_obj_channel_names(fe, image):
     """Channel names for every channel of ``image`` (secondary objects use them all)."""
     n_channels = image.shape[0] if image.ndim == 3 else 1
-    if fe.channel_names is not None and len(fe.channel_names) == n_channels:
+    if fe is not None and fe.channel_names is not None and len(fe.channel_names) == n_channels:
         return list(fe.channel_names)
     return [f"ch{i}" for i in range(n_channels)]
 
@@ -254,8 +254,15 @@ def _second_obj_foci_channel(fe):
     return fc
 
 
-def extract_second_obj_features(fe, image, second_obj_masks, second_obj_table):
-    """Per-object secondary-object features from brieflow's ``extract_phenotype_second_objs``."""
+def extract_second_obj_features(fe, image, second_obj_masks, second_obj_table, mode="segment"):
+    """Per-object secondary-object table, as brieflow's ``extract_phenotype_second_objs`` script.
+
+    Segment mode measures each object with brieflow's ``extract_phenotype_second_objs``;
+    count mode keeps the per-spot table from detection, as brieflow does.
+    """
+    if mode == "count":
+        return second_obj_table["second_obj_cell_mapping"]
+
     from goudacell.brieflow.phenotype.extract_phenotype_second_objs import (
         extract_phenotype_second_objs,
     )
@@ -266,7 +273,7 @@ def extract_second_obj_features(fe, image, second_obj_masks, second_obj_table):
         wildcards={},
         second_obj_cell_mapping_df=second_obj_table["second_obj_cell_mapping"],
         foci_channel=_second_obj_foci_channel(fe),
-        channel_names=_second_obj_channel_names(fe, image),
+        channel_names=second_obj_channel_names(fe, image),
     )
 
 

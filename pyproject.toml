@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "goudacell"
-version = "0.5.0"
+version = "0.5.1"
 description = "HPC-compatible cell segmentation using Cellpose"
 readme = "README.md"
 requires-python = ">=3.10"
@@ -21,7 +21,7 @@ dependencies = [
     "dask[array]>=2024.1.0",
     "fsspec>=2024.1.0",
     # Core
-    "numpy>=2.0,<2.4",  # numpy 2.4 removed np.in1d, which the vendored brieflow code calls
+    "numpy>=2.0,<2.4",  # the vendored code no longer needs this cap (brieflow 1.5.2); kept until tested on 2.4
     "scikit-image>=0.22.0",
     "scipy>=1.12.0",
     "pandas>=2.0.0",

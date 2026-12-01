@@ -370,22 +370,7 @@ def masks_reconciled(nuclei: np.ndarray, cells: np.ndarray) -> bool:
     return np.array_equal(paired, nuclei_labels)
 
 
-def _needs_newer_brieflow(params) -> list:
-    """Requested secondary-object features the vendored brieflow does not implement yet."""
-    import inspect
-
-    from goudacell.brieflow.phenotype import segment_secondary_object as bso
-
-    src = inspect.getsource(bso)
-    missing = []
-    if params.second_obj_mode == "count" and "second_obj_mode" not in src:
-        missing.append("count mode")
-    if params.second_obj_method == "threshold" and f'"{params.threshold_method}"' not in src:
-        missing.append(f"threshold_method {params.threshold_method!r}")
-    return missing
-
-
-def segment_second_objects(image, nuclei_masks, cell_masks, params, gpu):
+def segment_second_objects(image, nuclei_masks, cell_masks, params, gpu, channel_names=None):
     """Detect secondary objects with brieflow's ``segment_second_objs_from_config``.
 
     Nucleus centroids for the cell-nucleus distances come from the nuclei mask, as in
@@ -397,25 +382,22 @@ def segment_second_objects(image, nuclei_masks, cell_masks, params, gpu):
         cell_masks: Reconciled cell mask.
         params: SecondaryObjectParams.
         gpu: Whether the ML methods may use the GPU.
+        channel_names: A name for every channel of ``image`` (brieflow's phenotype
+            ``channel_names``); count mode names its intensity columns with them.
 
     Returns:
         Tuple of (second_obj_masks, cell_second_obj_table, updated_cytoplasm_masks).
     """
-    from goudacell.brieflow.phenotype import segment_secondary_object as bso
+    from goudacell.brieflow.phenotype.segment_secondary_object import (
+        segment_second_objs_from_config,
+    )
 
-    missing = _needs_newer_brieflow(params)
-    if missing:
-        raise NotImplementedError(
-            f"{', '.join(missing)} needs vendored brieflow 1.5.2+; re-sync with "
-            "scripts/sync_brieflow.py once it is released"
-        )
-    segment_second_objs_from_config = bso.segment_second_objs_from_config
     centroids = {r.label: r.centroid for r in regionprops(nuclei_masks)}
     return segment_second_objs_from_config(
         image=image,
         cell_masks=cell_masks,
         cytoplasm_masks=identify_cytoplasm(nuclei_masks, cell_masks),
-        second_obj_params=params.to_brieflow_params(gpu),
+        second_obj_params=params.to_brieflow_params(gpu, channel_names),
         nuclei_centroids=centroids,
     )
 

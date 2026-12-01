@@ -89,6 +89,7 @@ def segment(
         add_num_nuclei,
         extract_second_obj_features,
         merge_second_obj_summary,
+        second_obj_channel_names,
     )
     from goudacell.io import load_image, save_mask
     from goudacell.segment import segment as run_segment
@@ -194,7 +195,12 @@ def segment(
 
                     if detect_second_objs:
                         second_obj_masks, second_obj_table, _ = segment_second_objects(
-                            image, nuclei_masks, cell_masks, so, cfg.gpu
+                            image,
+                            nuclei_masks,
+                            cell_masks,
+                            so,
+                            cfg.gpu,
+                            channel_names=second_obj_channel_names(fe, image),
                         )
                         so_path = cfg.get_second_obj_output_path(input_file)
                         save_mask(second_obj_masks, so_path)
@@ -212,7 +218,11 @@ def segment(
                                 features_df, second_obj_table["cell_summary"]
                             )
                             second_obj_df = extract_second_obj_features(
-                                fe, image, second_obj_masks, second_obj_table
+                                fe,
+                                image,
+                                second_obj_masks,
+                                second_obj_table,
+                                mode=so.second_obj_mode,
                             )
                             second_obj_df.to_csv(
                                 cfg.get_second_obj_features_output_path(input_file), index=False

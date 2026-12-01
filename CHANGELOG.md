@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.5.1
+
+- **Re-sync to brieflow v1.5.2.** The vendored phenotype code now carries named-object support
+  as released: derived objects (`from`: overlap, touching within one parent, parent_minus),
+  custom objects built by a registered function, a zero-row table with every column for a tile
+  without objects, and `np.isin` in place of `np.in1d`. goudacell's config still sets one
+  object, so derived and custom objects are not reachable from goudacell yet.
+- **Secondary objects on brieflow 1.5.2.** Count mode, named objects and the `cell_median_mad`
+  threshold now run (0.5.0 stopped them until this re-sync). Count mode matches brieflow: the
+  per-object table is the per-spot table from detection (no full feature set per spot), and its
+  columns use the feature channel names (`second_obj_<channel>_mean`) instead of `ch<index>`.
+  The notebook preview no longer fails in count mode.
+
 ## 0.5.0
 
 - **Labeler.** `goudacell labels from-run CONFIG OUT` turns a finished run into one offline HTML

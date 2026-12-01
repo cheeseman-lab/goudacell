@@ -103,11 +103,11 @@ class SecondaryObjectParams:
         second_obj_detection: Whether to detect secondary objects (dual mode only).
         second_obj_channel_index: Index of the channel carrying the objects.
         second_obj_method: "threshold", "cellpose", or "stardist".
-        second_obj_name: Object name for brieflow's named ``second_objs`` block (1.5.2+);
-            None writes the flat single-object keys.
+        second_obj_name: Object name for brieflow's named ``second_objs`` block; None
+            writes the flat single-object keys.
         second_obj_mode: "segment" (outlines and per-object features) or "count"
-            (brieflow's find_foci count per cell; 1.5.2+).
-        threshold_k: Robust-noise multiple for the "cell_median_mad" threshold (1.5.2+).
+            (brieflow's find_foci count per cell).
+        threshold_k: Robust-noise multiple for the "cell_median_mad" threshold.
     """
 
     second_obj_detection: bool = False
@@ -185,10 +185,9 @@ class SecondaryObjectParams:
     }
 
     _RESERVED = ("cell", "nucleus", "cytoplasm", "second_obj")
-    NEEDS_1_5_2 = ("named second_objs", "count mode", "cell_median_mad threshold")
 
     def __post_init__(self) -> None:
-        """Check the object name against brieflow 1.5.2's naming rules."""
+        """Check the object name against brieflow's naming rules."""
         name = self.second_obj_name
         if name is None:
             return
@@ -212,15 +211,6 @@ class SecondaryObjectParams:
             )
         return out
 
-    def needs_1_5_2(self) -> list:
-        """Features used here that need vendored brieflow 1.5.2 or later."""
-        used = (
-            self.second_obj_name is not None,
-            self.second_obj_mode == "count",
-            self.second_obj_method == "threshold" and self.threshold_method == "cell_median_mad",
-        )
-        return [f for f, u in zip(self.NEEDS_1_5_2, used) if u]
-
     def to_phenotype_config(self) -> dict:
         """Brieflow phenotype keys: flat when unnamed, else ``second_objs: {name: spec}``."""
         spec = self.to_dict()
@@ -229,15 +219,20 @@ class SecondaryObjectParams:
         detect = spec.pop("second_obj_detection")
         return {"second_obj_detection": detect, "second_objs": {self.second_obj_name: spec}}
 
-    def to_brieflow_params(self, gpu: bool) -> dict:
+    def to_brieflow_params(self, gpu: bool, channel_names: Optional[List[str]] = None) -> dict:
         """Parameters for brieflow's ``segment_second_objs_from_config``.
 
         Args:
             gpu: Whether the ML methods may use the GPU (brieflow's ``gpu`` key).
+            channel_names: A name for every image channel, as brieflow's phenotype
+                ``channel_names`` (count mode names its columns with them); None uses
+                brieflow's ``ch<index>``.
         """
         params = self.to_dict()
         params["use_ml_segmentation"] = self.second_obj_method in ("cellpose", "stardist")
         params["gpu"] = gpu
+        if channel_names is not None:
+            params["channel_names"] = list(channel_names)
         return params
 
 

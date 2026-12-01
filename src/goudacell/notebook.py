@@ -742,7 +742,7 @@ class ParameterUI:
                 widgets.HTML(
                     "<i>For screens, prefer <code>cell_median_mad</code>: the cutoff is k robust "
                     "noise SDs above the in-cell median, so it follows brightness but does not "
-                    "chase granules that are absent (needs brieflow 1.5.2).</i>"
+                    "chase granules that are absent.</i>"
                 ),
                 widgets.HBox([self.so_fill_holes, self.so_opening_radius, self.so_opening]),
                 widgets.HBox([self.so_declump_method, self.so_declump_mode]),
@@ -1340,6 +1340,7 @@ class ParameterUI:
         """Detect secondary objects on the last dual-mode preview and show an overlay."""
         import matplotlib.pyplot as plt
 
+        from goudacell.features import second_obj_channel_names
         from goudacell.gpu import resolve_gpu
         from goudacell.segment import segment_second_objects
         from goudacell.viz import make_mask_cmap
@@ -1356,11 +1357,18 @@ class ParameterUI:
                 if params.second_obj_diameter is not None:
                     self.so_diameter.value = f"{params.second_obj_diameter:.1f}"
             masks, table, _ = segment_second_objects(
-                self.image, nuclei, cells, params, resolve_gpu(self.gpu.value)
+                self.image,
+                nuclei,
+                cells,
+                params,
+                resolve_gpu(self.gpu.value),
+                channel_names=second_obj_channel_names(self.build_feature_params(), self.image),
             )
-            self._last_second_objs = (masks, table)
+            self._last_second_objs = (masks, table, params.second_obj_mode)
             summary = table["cell_summary"]
-            n_with = int(summary["has_second_obj"].sum()) if len(summary) else 0
+            # count mode has no has_second_obj column
+            has = summary.get("has_second_obj", summary.get("second_obj_count", 0) > 0)
+            n_with = int(has.sum()) if len(summary) else 0
             print(f"Secondary objects: {_count(masks)} kept, in {n_with} of {len(summary)} cells")
 
             channel = self.so_channel.value
@@ -1684,8 +1692,6 @@ class ParameterUI:
             if so is not None:
                 print("\nBrieflow phenotype keys for these objects:")
                 print(yaml.dump(so.to_phenotype_config(), sort_keys=False).rstrip())
-                if so.needs_1_5_2():
-                    print(f"(needs brieflow 1.5.2+: {', '.join(so.needs_1_5_2())})")
             labels_dir = root / "labels" / name
             print("\nThen check and correct the masks in a browser labeler with:")
             print(f"  goudacell labels from-run {config_path} {labels_dir}")

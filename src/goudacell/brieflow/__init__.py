@@ -1,6 +1,6 @@
 """Brieflow's phenotype code, vendored by scripts/sync_brieflow.py; do not edit."""
 
-BRIEFLOW_COMMIT = "61457ae1e50392bdf70852f4a87544fea4474e88"
+BRIEFLOW_COMMIT = "d64f9ec352fed3390a6603fca23316fa49d345de"
 BRIEFLOW_MODULES = (
     "shared/segment_cellpose.py",
     "shared/segmentation_utils.py",

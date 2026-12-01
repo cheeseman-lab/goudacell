@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.5.1
+
+- **Re-sync to brieflow v1.5.2.** The vendored phenotype code now carries named-object support
+  as released: derived objects (`from`: overlap, touching within one parent, parent_minus),
+  custom objects built by a registered function, a zero-row table with every column for a tile
+  without objects, and `np.isin` in place of `np.in1d`.
+
 ## 0.5.0
 
 - **Labeler.** `goudacell labels from-run CONFIG OUT` turns a finished run into one offline HTML
